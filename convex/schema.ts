@@ -1,0 +1,180 @@
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+
+export default defineSchema({
+  users: defineTable({
+    tokenIdentifier: v.string(),
+    name: v.optional(v.string()),
+    email: v.optional(v.string()),
+  }).index("by_token", ["tokenIdentifier"]),
+
+  candidateProfile: defineTable({
+    name: v.string(),
+    email: v.optional(v.string()),
+    phone: v.optional(v.string()),
+    location: v.optional(v.string()),
+    linkedin: v.optional(v.string()),
+    github: v.optional(v.string()),
+    education: v.optional(v.string()),
+    graduationYear: v.optional(v.string()),
+    skills: v.array(v.string()),
+    projects: v.array(v.object({
+      name: v.string(),
+      description: v.string(),
+      techStack: v.optional(v.string()),
+      link: v.optional(v.string()),
+    })),
+    internships: v.array(v.object({
+      company: v.string(),
+      role: v.string(),
+      duration: v.string(),
+      description: v.string(),
+    })),
+    preferredRoles: v.array(v.string()),
+    preferredLocations: v.array(v.string()),
+    rolesToAvoid: v.array(v.string()),
+    skillsNotToFake: v.array(v.string()),
+    salaryExpectation: v.optional(v.string()),
+    noticePeriod: v.optional(v.string()),
+    resumeText: v.optional(v.string()),
+    latexSource: v.optional(v.string()),
+  }),
+
+  resumeVersions: defineTable({
+    name: v.string(),
+    tags: v.optional(v.array(v.string())),
+    sourceType: v.union(
+      v.literal("uploaded"),
+      v.literal("pasted"),
+      v.literal("latex"),
+      v.literal("markdown"),
+      v.literal("imported"),
+    ),
+    rawText: v.optional(v.string()),
+    latexSource: v.optional(v.string()),
+    markdownSource: v.optional(v.string()),
+    parsedProfileSnapshot: v.optional(v.any()),
+    isDefault: v.boolean(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_default", ["isDefault"]),
+
+  aiParseCache: defineTable({
+    inputHash: v.string(),
+    operation: v.string(),
+    provider: v.string(),
+    model: v.string(),
+    result: v.any(),
+    createdAt: v.number(),
+  }).index("by_lookup", ["inputHash", "operation", "provider", "model"]),
+
+  aiUsage: defineTable({
+    period: v.union(v.literal("day"), v.literal("month")),
+    periodKey: v.string(),
+    operation: v.string(),
+    provider: v.string(),
+    model: v.string(),
+    count: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_period", ["period", "periodKey"])
+    .index("by_lookup", ["period", "periodKey", "operation", "provider", "model"]),
+
+  applicationPacks: defineTable({
+    // Input
+    jobDescription: v.string(),
+    companyName: v.optional(v.string()),
+    jobTitle: v.optional(v.string()),
+    jobLink: v.optional(v.string()),
+    resumeVersionId: v.optional(v.id("resumeVersions")),
+    resumeVersionName: v.optional(v.string()),
+    // Source tracking
+    sourceType: v.optional(v.union(v.literal("manual"), v.literal("url"))),
+    sourceUrl: v.optional(v.string()),
+    extractionStatus: v.optional(v.union(
+      v.literal("success"),
+      v.literal("partial"),
+      v.literal("failed"),
+    )),
+    extractionWarnings: v.optional(v.array(v.string())),
+    // Generated output
+    generatedJobTitle: v.optional(v.string()),
+    generatedCompany: v.optional(v.string()),
+    fitScore: v.number(),
+    fitCategory: v.union(
+      v.literal("Strong fit"),
+      v.literal("Possible fit"),
+      v.literal("Reach"),
+      v.literal("Skip"),
+    ),
+    fitReason: v.string(),
+    requiredSkills: v.array(v.string()),
+    matchingSkills: v.array(v.string()),
+    missingSkills: v.array(v.string()),
+    riskWarnings: v.array(v.string()),
+    strongSignals: v.optional(v.array(v.string())),
+    niceToHaveGaps: v.optional(v.array(v.string())),
+    transferableSkills: v.optional(v.array(v.string())),
+    recommendation: v.optional(v.string()),
+    skillsToEmphasize: v.optional(v.array(v.string())),
+    skillsNotToClaim: v.optional(v.array(v.string())),
+    resumeSummary: v.string(),
+    projectBullets: v.array(v.string()),
+    applicationAnswers: v.object({
+      describeYourself: v.string(),
+      whyThisRole: v.string(),
+      whyThisCompany: v.string(),
+      proudProject: v.string(),
+      whyShouldWeHire: v.optional(v.string()),
+      additionalInfo: v.optional(v.string()),
+    }),
+    coverNote: v.string(),
+    checklist: v.array(v.string()),
+    // Improve Fit
+    upgradeOptions: v.optional(v.array(v.object({
+      id: v.string(),
+      type: v.union(
+        v.literal("add_skill_if_true"),
+        v.literal("rephrase_project"),
+        v.literal("build_project"),
+        v.literal("learning_note"),
+      ),
+      skill: v.string(),
+      title: v.string(),
+      action: v.string(),
+      honestConstraint: v.string(),
+    }))),
+    selectedUpgradeOptionIds: v.optional(v.array(v.string())),
+    suggestedProjects: v.optional(v.array(v.object({
+      title: v.string(),
+      skills: v.array(v.string()),
+      description: v.string(),
+      whatToBuild: v.string(),
+      whatToGitHub: v.string(),
+      resumeBulletAfter: v.string(),
+    }))),
+    improvedResumeSummary: v.optional(v.string()),
+    improvedProjectBullets: v.optional(v.array(v.string())),
+    // Resume Tailor workspace
+    tailorDraft: v.optional(v.string()),
+    latexSuggestions: v.optional(v.array(v.object({
+      section: v.string(),
+      original: v.optional(v.string()),
+      suggested: v.string(),
+      reason: v.string(),
+      confirmed: v.optional(v.boolean()),
+    }))),
+    // Status
+    trackerStatus: v.union(
+      v.literal("saved"),
+      v.literal("ready to apply"),
+      v.literal("applied"),
+      v.literal("needs review"),
+      v.literal("skipped"),
+      v.literal("rejected"),
+      v.literal("interview"),
+      v.literal("offer"),
+    ),
+    notes: v.optional(v.string()),
+  }).index("by_fit_score", ["fitScore"]),
+});
